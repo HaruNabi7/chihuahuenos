@@ -1,0 +1,56 @@
+name: chihuahuenos
+services:
+  db:
+    image: postgres:14.3
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-chihuahueno_db}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chihuahuenos-demo-local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d \"$$POSTGRES_DB\""]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      API_PORT: 4000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-chihuahueno_db}
+      DB_PASS: ${POSTGRES_PASSWORD:-chihuahuenos-demo-local}
+      JWT_SECRET: ${JWT_SECRET:-chihuahuenos-demo-local-no-produccion}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_BUCKET_NAME: ${AWS_BUCKET_NAME:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/trips').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+
+  seed:
+    image: node:24-bookworm-slim
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - ./seed.mjs:/seed.mjs:ro
+    command: ["node", "/seed.mjs"]
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
