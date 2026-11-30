@@ -1,8 +1,8 @@
 # Chihuahueños · Proyecto final
 
-## Arrancar en Windows
+## Arrancar
 
-1. Extrae todo el ZIP y abre en VS Code la carpeta que contiene `compose.yaml`.
+1. Extrae todo el ZIP y abre en Code la carpeta que contiene `compose.yaml`.
 2. Inicia Docker Desktop.
 3. Ejecuta `docker compose up --build`.
 4. Abre http://127.0.0.1:5173 que es para la página :D.
